@@ -34,3 +34,55 @@
   --ifm-color-primary-lightest: #47E9E3;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+/* Pagefind search UI: inherit Defakto brand tokens.
+   These live on the container, not :root, because pagefind-ui.css is injected
+   at runtime (after custom.css) and defines its own light-mode defaults on
+   :root. A class selector on the container is the closest defining ancestor,
+   so it wins for the whole search subtree in both themes. */
+.pagefind-search {
+  --pagefind-ui-primary: var(--ifm-color-primary);
+  --pagefind-ui-text: var(--ifm-font-color-base);
+  --pagefind-ui-background: var(--ifm-background-surface-color);
+  --pagefind-ui-border: var(--ifm-color-emphasis-300);
+  --pagefind-ui-tag: var(--ifm-color-emphasis-200);
+  --pagefind-ui-font: var(--ifm-font-family-base);
+}
+
+/* The pagefind-ui.css reset leaves drawer/results transparent; fill the gap. */
+.pagefind-search .pagefind-ui,
+.pagefind-search .pagefind-ui__drawer,
+.pagefind-search .pagefind-ui__results-area {
+  background-color: var(--pagefind-ui-background);
+}
+
+/* Result link colour */
+.pagefind-search .pagefind-ui__result-link {
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+.pagefind-search .pagefind-ui__result-link:hover {
+  color: var(--ifm-color-primary-dark);
+  text-decoration: underline;
+}
+
+/* Matched-term highlight: teal tint instead of browser yellow */
+.pagefind-search mark {
+  background: rgba(10, 155, 150, 0.15);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* Teal focus ring on the search input */
+.pagefind-search .pagefind-ui__search-input:focus {
+  outline: none;
+  border-color: var(--ifm-color-primary) !important;
+  box-shadow: 0 0 0 3px rgba(10, 155, 150, 0.15) !important;
+}
+
+/* "Load more" button */
+.pagefind-search .pagefind-ui__button {
+  border-color: var(--ifm-color-primary) !important;
+  color: var(--ifm-color-primary) !important;
+}
