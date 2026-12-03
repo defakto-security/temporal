@@ -44,6 +44,10 @@ const config = {
     },
   },
 
+  plugins: [
+    ["@signalwire/docusaurus-plugin-llms-txt", { content: { enableLlmsFullTxt: true, relativePaths: false } }],
+  ],
+
   presets: [
     [
       "classic",

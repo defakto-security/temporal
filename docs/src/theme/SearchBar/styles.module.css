@@ -1,0 +1,86 @@
+/* --- Trigger button: compact pill matching the production lunr style --- */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 9999px;
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-color-emphasis-600);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-family: var(--ifm-font-family-base);
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.trigger:hover {
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-font-color-base);
+}
+
+.trigger kbd {
+  font-size: 0.75rem;
+  color: var(--ifm-color-emphasis-500);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+}
+
+/* --- Full-screen backdrop --- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4rem;
+}
+
+.overlayOpen {
+  display: flex;
+}
+
+/* Higher specificity than .overlay so open state wins in the bundle. */
+.overlay.overlayOpen {
+  display: flex;
+}
+
+/* --- Modal card ---
+     Uses --ifm-background-surface-color, not --ifm-background-color: the
+     latter is transparent in light mode by Infima's design. --- */
+.modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(80vh - 4rem);
+  margin: 0 1rem;
+  border-radius: 10px;
+  box-shadow: 0 8px 48px rgba(0, 0, 0, 0.22);
+  overflow-y: auto;
+  background: var(--ifm-background-surface-color);
+}
+
+.searchContainer {
+  padding: 0.75rem;
+}
+
+/* --- Pagefind UI overrides ---
+     :global() is required because Pagefind adds Svelte-generated class
+     suffixes (e.g. .svelte-e9gkc3) that CSS Modules cannot predict. --- */
+
+/* Pagefind UI theming is in custom.css, which loads first and uses
+   class-based selectors that beat the Svelte-hashed selectors in
+   pagefind-ui.css regardless of load order. */
+
+.notice {
+  padding: 1rem 1.25rem;
+}
+
+.notice pre {
+  margin: 0.5rem 0 0;
+}
