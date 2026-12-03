@@ -38,3 +38,27 @@ description = "Runs Go unit tests"
 [tasks.fmt]
 run = "golangci-lint fmt"
 description = "Formats Go code (gofmt + goimports with local-prefix)"
+
+#############################################################################
+# DOCS  (Docusaurus site in docs/; node installs on first `mise docs:*` run,
+# and `mise install` does not install it)
+#############################################################################
+
+[tasks."docs:build"]
+dir = "docs"
+tools.node = "26"
+run = ["npm install --no-audit --no-fund", "npm run build"]
+description = "Builds the docs site into docs/build"
+
+[tasks."docs:start"]
+dir = "docs"
+tools.node = "26"
+run = ["npm install --no-audit --no-fund", "npm run start"]
+description = "Runs the docs dev server with live reload"
+
+[tasks."docs:serve"]
+dir = "docs"
+tools.node = "26"
+depends = ["docs:build"]
+run = "npm run serve"
+description = "Builds the docs, then serves them on 127.0.0.1"
