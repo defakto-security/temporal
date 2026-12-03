@@ -1,0 +1,42 @@
+---
+slug: /
+title: Defakto Temporal
+hide_title: true
+---
+
+import ThemedImage from "@theme/ThemedImage";
+import useBaseUrl from "@docusaurus/useBaseUrl";
+
+<div style={{ textAlign: "center", margin: "2rem 0" }}>
+  <a href="https://docs.temporal.io/">
+    <ThemedImage
+      alt="Temporal"
+      style={{ maxWidth: "420px", width: "100%" }}
+      sources={{
+        light: useBaseUrl("/img/temporal-logo-dark.svg"),
+        dark: useBaseUrl("/img/temporal-logo.svg"),
+      }}
+    />
+  </a>
+  <p>
+    <a className="button button--primary button--lg" href="https://docs.temporal.io/">
+      Temporal documentation
+    </a>
+  </p>
+</div>
+
+# Defakto Temporal
+
+Defakto Temporal is a drop-in replacement for the stock Temporal server image.
+It adds SPIFFE-based authentication, Cedar authorization and IAM database login.
+With no extra configuration it behaves like the stock image.
+
+These docs cover configuration and migration from an existing Temporal
+deployment. For everything else about Temporal, see the
+[Temporal documentation](https://docs.temporal.io/).
+
+Pages for configuration and migration are coming.
+
+---
+
+Temporal is a trademark of Temporal Technologies, Inc.
