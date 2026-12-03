@@ -1,0 +1,36 @@
+/**
+ * Defakto brand tokens, copied from the documentation site.
+ */
+
+/* Defakto brand colors and font. The light-theme primary is darker than the
+   documentation site (#0A9B96, 3.4:1 on white) to meet 4.5:1 for link text. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
+
+:root {
+  --ifm-font-family-base: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --ifm-font-weight-bold: 600;
+  --ifm-color-primary: #07837F;
+  --ifm-color-primary-dark: #067672;
+  --ifm-color-primary-darker: #06706C;
+  --ifm-color-primary-darkest: #055C59;
+  --ifm-color-primary-light: #088F8A;
+  --ifm-color-primary-lighter: #089692;
+  --ifm-color-primary-lightest: #09A8A2;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+/* For readability concerns, you should choose a lighter palette in dark mode. */
+[data-theme='dark'] {
+  --ifm-color-primary: #10CBC4;
+  --ifm-color-primary-dark: #0EB7B1;
+  --ifm-color-primary-darker: #0DADA7;
+  --ifm-color-primary-darkest: #0B8E89;
+  --ifm-color-primary-light: #14DFD7;
+  --ifm-color-primary-lighter: #1FE2DB;
+  --ifm-color-primary-lightest: #47E9E3;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
