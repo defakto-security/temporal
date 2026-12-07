@@ -203,6 +203,12 @@ Every pod still reads the config file, because `databaseIAM` lives in it.
 Decision metrics carry `service_name` set to the listener, so the mTLS
 `internal-frontend` and the JWT `frontend` can be told apart.
 
+With `authorizationEnabled: false`, no service loads a policy or connects to
+the SPIFFE agent. The frontend lets every caller call every API, as in the
+stock image. This lets you adopt the image (for example for `databaseIAM`)
+before clients send an identity. `workloadAPI.audience` and `policyPath` are
+then optional.
+
 ## Layout
 
 ```

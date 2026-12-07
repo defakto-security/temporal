@@ -35,6 +35,14 @@ type Config struct {
 	// Version pins the schema. Must equal SchemaVersion.
 	Version int `yaml:"version"`
 
+	// AuthorizationEnabled installs the SPIFFE claim mapper and the Cedar
+	// authorizer on the frontend. Default true. false runs the frontend as the
+	// stock image does, with no authorizer: every caller may do everything,
+	// and no SPIFFE agent or policy file is needed. Use it to adopt the image
+	// (for example for databaseIAM) before clients send an identity. When
+	// false, workloadAPI.audience and policyPath are not required.
+	AuthorizationEnabled *bool `yaml:"authorizationEnabled"`
+
 	// WorkloadAPI says where to get the keys that verify a caller's JWT-SVID.
 	// Trust domains are not listed: the SPIFFE agent decides which bundles it
 	// holds (including federated ones), and the Cedar policy decides what each
@@ -211,6 +219,12 @@ func Load(path string) (*Config, error) {
 	return &cfg, nil
 }
 
+// Authorization reports whether the claim mapper and the Cedar authorizer run.
+// An unset authorizationEnabled means true.
+func (c *Config) Authorization() bool {
+	return c.AuthorizationEnabled == nil || *c.AuthorizationEnabled
+}
+
 // applyDefaults fills optional fields that were left empty.
 func (c *Config) applyDefaults() {
 	if c.IdentityMode == "" {
@@ -230,7 +244,7 @@ func (c *Config) Validate() error {
 	if c.Version != SchemaVersion {
 		errs = append(errs, fmt.Errorf("version %d is unsupported (want %d)", c.Version, SchemaVersion))
 	}
-	if c.WorkloadAPI.Audience == "" {
+	if c.Authorization() && c.WorkloadAPI.Audience == "" {
 		errs = append(errs, errors.New("workloadAPI.audience is required"))
 	}
 	if _, err := c.HumanMatcher(); err != nil {
@@ -239,7 +253,7 @@ func (c *Config) Validate() error {
 	if _, err := c.ServiceMatcher(); err != nil {
 		errs = append(errs, err)
 	}
-	if c.PolicyPath == "" {
+	if c.Authorization() && c.PolicyPath == "" {
 		errs = append(errs, errors.New("policyPath is required"))
 	}
 	switch c.DecisionLog {
