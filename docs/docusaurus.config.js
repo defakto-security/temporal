@@ -85,7 +85,7 @@ const config = {
       },
       footer: {
         style: "dark",
-        copyright: `Copyright © ${new Date().getFullYear()} <a href="https://defakto.security" target="_blank" rel="noopener noreferrer">Defakto Security</a>. All rights reserved.`,
+        copyright: `Copyright © ${new Date().getFullYear()} <a href="https://defakto.security" target="_blank" rel="noopener noreferrer">Defakto Security</a>. Released under the <a href="https://github.com/defakto-security/temporal/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.`,
       },
     }),
 };
