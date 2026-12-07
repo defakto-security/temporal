@@ -104,9 +104,19 @@ func run() error {
 	}
 
 	var serverOpts []temporal.ServerOption
-	if !appCfg.Authorization() && takesClientCalls(services) {
-		logger.Warn("authorizationEnabled=false: no claim mapper or authorizer is installed; " +
-			"every caller may call every API, as in the stock image")
+	if !appCfg.Authorization() {
+		// As the stock image does: Temporal's own global.authorization picks
+		// the authorizer, claim mapper and audience mapper. Unset means no
+		// authorization at all.
+		stockOpts, err := stockAuthorizationOptions(tcfg, logger)
+		if err != nil {
+			return err
+		}
+		serverOpts = append(serverOpts, stockOpts...)
+		if takesClientCalls(services) {
+			logger.Warn("authorizationEnabled=false: the SPIFFE claim mapper and Cedar authorizer are off; " +
+				"Temporal's global.authorization settings apply, as in the stock image")
+		}
 	}
 	if appCfg.Authorization() && takesClientCalls(services) {
 		// JWT-SVID verification keys stream from the local SPIFFE agent. Wait
@@ -180,6 +190,28 @@ func run() error {
 	}
 	<-temporal.InterruptCh()
 	return s.Stop()
+}
+
+// stockAuthorizationOptions builds the authorizer, claim mapper and audience
+// mapper from Temporal's global.authorization, as the stock server does.
+func stockAuthorizationOptions(tcfg *config.Config, logger log.Logger) ([]temporal.ServerOption, error) {
+	authorizer, err := authorization.GetAuthorizerFromConfig(&tcfg.Global.Authorization)
+	if err != nil {
+		return nil, fmt.Errorf("instantiating authorizer: %w", err)
+	}
+	claimMapper, err := authorization.GetClaimMapperFromConfig(&tcfg.Global.Authorization, logger)
+	if err != nil {
+		return nil, fmt.Errorf("instantiating claim mapper: %w", err)
+	}
+	audienceMapper, err := authorization.GetAudienceMapperFromConfig(&tcfg.Global.Authorization)
+	if err != nil {
+		return nil, fmt.Errorf("instantiating audience mapper: %w", err)
+	}
+	return []temporal.ServerOption{
+		temporal.WithAuthorizer(authorizer),
+		temporal.WithClaimMapper(func(*config.Config) authorization.ClaimMapper { return claimMapper }),
+		temporal.WithAudienceGetter(func(*config.Config) authorization.JWTAudienceMapper { return audienceMapper }),
+	}, nil
 }
 
 // setupDatabaseIAM points every SQL store in tcfg at the cached RDS IAM token.

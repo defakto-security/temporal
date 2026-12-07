@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.temporal.io/server/common/config"
+	"go.temporal.io/server/common/log"
 )
 
 // Only the services that take client calls build the authorizer and claim
@@ -25,4 +27,23 @@ func TestClientServiceName(t *testing.T) {
 	require.Equal(t, "internal-frontend", clientServiceName([]string{"internal-frontend"}))
 	require.Equal(t, "frontend,internal-frontend", clientServiceName([]string{"frontend", "history", "internal-frontend"}))
 	require.Empty(t, clientServiceName([]string{"history"}))
+}
+
+// With authorizationEnabled false, Temporal's own global.authorization is
+// honored as in the stock server: unset and "default" build, a bad name fails.
+func TestStockAuthorizationOptions(t *testing.T) {
+	t.Parallel()
+	logger := log.NewNoopLogger()
+	for _, name := range []string{"", "default"} {
+		tcfg := &config.Config{}
+		tcfg.Global.Authorization.Authorizer = name
+		tcfg.Global.Authorization.ClaimMapper = name
+		opts, err := stockAuthorizationOptions(tcfg, logger)
+		require.NoError(t, err, name)
+		require.Len(t, opts, 3, name)
+	}
+	tcfg := &config.Config{}
+	tcfg.Global.Authorization.Authorizer = "bogus"
+	_, err := stockAuthorizationOptions(tcfg, logger)
+	require.Error(t, err)
 }
