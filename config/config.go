@@ -37,8 +37,9 @@ type Config struct {
 
 	// AuthorizationEnabled installs the SPIFFE claim mapper and the Cedar
 	// authorizer on the frontend. Default true. false runs the frontend as the
-	// stock image does, with no authorizer: every caller may do everything,
-	// and no SPIFFE agent or policy file is needed. Use it to adopt the image
+	// stock image does: Temporal's own global.authorization picks the
+	// authorizer and claim mapper (unset: every caller may do everything), and
+	// no SPIFFE agent or policy file is needed. Use it to adopt the image
 	// (for example for databaseIAM) before clients send an identity. When
 	// false, workloadAPI.audience and policyPath are not required.
 	AuthorizationEnabled *bool `yaml:"authorizationEnabled"`
