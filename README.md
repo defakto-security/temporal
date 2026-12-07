@@ -204,8 +204,8 @@ Decision metrics carry `service_name` set to the listener, so the mTLS
 `internal-frontend` and the JWT `frontend` can be told apart.
 
 With `authorizationEnabled: false`, no service loads a policy or connects to
-the SPIFFE agent. The frontend lets every caller call every API, as in the
-stock image. This lets you adopt the image (for example for `databaseIAM`)
+the SPIFFE agent. Temporal's own `global.authorization` settings apply, as in
+the stock image. Left unset, every caller may call every API. This lets you adopt the image (for example for `databaseIAM`)
 before clients send an identity. `workloadAPI.audience` and `policyPath` are
 then optional.
 
