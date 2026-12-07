@@ -59,6 +59,21 @@ func TestLoad_Errors(t *testing.T) {
 	}
 }
 
+// TestLoad_AuthorizationEnabled checks the default and the opt-out.
+func TestLoad_AuthorizationEnabled(t *testing.T) {
+	t.Parallel()
+	cfg, err := Load(writeConfig(t, "version: 1\nworkloadAPI: {audience: a}\npolicyPath: /p\n"))
+	require.NoError(t, err)
+	require.True(t, cfg.Authorization(), "unset means on")
+
+	cfg, err = Load(writeConfig(t, "version: 1\nauthorizationEnabled: false\ndatabaseIAM:\n  enabled: true\n"))
+	require.NoError(t, err, "off needs no audience or policyPath")
+	require.False(t, cfg.Authorization())
+
+	_, err = Load(writeConfig(t, "version: 1\nauthorizationEnabled: true\n"))
+	require.Error(t, err, "explicit on still needs audience and policyPath")
+}
+
 // TestLoad_EmptyPath is a test helper or test case in this package.
 func TestLoad_EmptyPath(t *testing.T) {
 	t.Parallel()

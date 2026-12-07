@@ -8,6 +8,11 @@ data:
   # The module config contract (see config/config.go).
   config.yaml: |
     version: 1
+    # authorizationEnabled: true (default). false installs no claim mapper or
+    # authorizer: every caller may do everything, as in the stock image, and
+    # no SPIFFE agent or policy is needed. Use it to adopt the image (for
+    # example for databaseIAM) before clients send an identity.
+    # authorizationEnabled: false
     # Callers send a JWT-SVID in the `authorization` header. It is checked
     # against bundles the local SPIFFE agent streams over the Workload API (no
     # call per request). Every trust domain the agent holds a bundle for can

@@ -104,7 +104,11 @@ func run() error {
 	}
 
 	var serverOpts []temporal.ServerOption
-	if takesClientCalls(services) {
+	if !appCfg.Authorization() && takesClientCalls(services) {
+		logger.Warn("authorizationEnabled=false: no claim mapper or authorizer is installed; " +
+			"every caller may call every API, as in the stock image")
+	}
+	if appCfg.Authorization() && takesClientCalls(services) {
 		// JWT-SVID verification keys stream from the local SPIFFE agent. Wait
 		// for the first bundles so the server never starts unable to verify
 		// anyone. A SIGTERM during the wait ends it.
