@@ -50,6 +50,9 @@ type Config struct {
 	// trust domain may do, through `principal.trust_domain`.
 	WorkloadAPI WorkloadAPIConfig `yaml:"workloadAPI"`
 
+	// FrontendTLS says where the frontend gets its TLS certificate.
+	FrontendTLS FrontendTLSConfig `yaml:"frontendTLS"`
+
 	// ClientCertAuth lets a caller with no `authorization` header be identified
 	// by its mTLS client certificate, if that is an X.509-SVID with one
 	// canonical SPIFFE ID as its URI SAN. Temporal's worker and scheduler need
@@ -186,6 +189,16 @@ type WorkloadAPIConfig struct {
 	// as "temporal/prod-us-east-2", so a token for one cluster is useless on
 	// another. A JWT-SVID is a bearer token: serve the frontend over TLS.
 	Audience string `yaml:"audience"`
+}
+
+// FrontendTLSConfig sets the source of the frontend's TLS certificate.
+type FrontendTLSConfig struct {
+	// FromWorkloadAPI serves the frontend's TLS with the pod's X.509-SVID from
+	// workloadAPI.address, so no sidecar or cert files are needed. It replaces
+	// certFile and keyFile in Temporal's tls.frontend.server; set the rest
+	// there (requireClientAuth). Client certs are checked against the Workload
+	// API roots, so clientCaFiles is not used. Default off.
+	FromWorkloadAPI bool `yaml:"fromWorkloadAPI"`
 }
 
 // HumanTokenConfig carries the parameters for verifying portal-issued OIDC

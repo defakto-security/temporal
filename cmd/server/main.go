@@ -35,12 +35,14 @@ import (
 	"go.temporal.io/server/common/log"
 	"go.temporal.io/server/common/log/tag"
 	"go.temporal.io/server/common/metrics"
+	"go.temporal.io/server/common/rpc/encryption"
 	"go.temporal.io/server/temporal"
 
 	"github.com/defakto-security/temporal/authn"
 	"github.com/defakto-security/temporal/authz"
 	spiffeconfig "github.com/defakto-security/temporal/config"
 	"github.com/defakto-security/temporal/dbauth"
+	"github.com/defakto-security/temporal/svidtls"
 )
 
 // EnvServices names the env var selecting which Temporal services this process
@@ -157,6 +159,23 @@ func run() error {
 			temporal.WithAuthorizer(authorizer),
 			temporal.WithClaimMapper(func(*config.Config) authorization.ClaimMapper { return claimMapper }),
 		)
+	}
+
+	// Optional frontend TLS with the pod's SVID from the Workload API.
+	if appCfg.FrontendTLS.FromWorkloadAPI && takesClientCalls(services) {
+		stock, err := encryption.NewTLSConfigProviderFromConfig(tcfg.Global.TLS, metricsHandler, logger, nil)
+		if err != nil {
+			return err
+		}
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		prov, closeTLS, err := svidtls.New(ctx, appCfg.WorkloadAPI, stock,
+			tcfg.Global.TLS.Frontend.Server.RequireClientAuth, 30*time.Second)
+		stop()
+		if err != nil {
+			return err
+		}
+		defer func() { _ = closeTLS() }()
+		serverOpts = append(serverOpts, temporal.WithTLSConfigFactory(prov))
 	}
 
 	// Optional RDS IAM auth: load Temporal's config here so we can hook the
