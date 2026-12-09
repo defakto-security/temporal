@@ -144,6 +144,10 @@ type ClaimMapper struct {
 	// x509Bundles holds the X.509 roots per trust domain. A cert is accepted
 	// only if it verifies against the roots of the trust domain in its own SAN.
 	x509Bundles x509bundle.Source
+	// tlsVerifiesCerts means the TLS layer already verified each client cert
+	// against the Workload API roots (see svidtls), though it leaves
+	// VerifiedChains empty. Without it a cert needs a verified chain.
+	tlsVerifiesCerts bool
 
 	lastWarn   atomic.Int64 // unix nanos of the last warning
 	suppressed atomic.Int64 // warnings skipped since then
@@ -173,6 +177,12 @@ func NewClaimMapper(cfg *spiffeconfig.Config, v Verifier, logger log.Logger, opt
 	}
 	return m, nil
 }
+
+// WithTLSVerifiedCerts says the TLS layer verifies every client cert it lets
+// through, as svidtls does, so an empty VerifiedChains is not a reason to
+// ignore the cert. The mapper still verifies the cert itself. Do not set it
+// for Temporal's stock TLS, whose listener may take a cert it never checked.
+func WithTLSVerifiedCerts() Option { return func(m *ClaimMapper) { m.tlsVerifiesCerts = true } }
 
 // Option tunes a ClaimMapper.
 type Option func(*ClaimMapper)
@@ -256,14 +266,18 @@ var errNoClientCert = errors.New("no verified client certificate")
 
 // certID reads the SPIFFE ID from the peer's X.509-SVID. Two checks must pass.
 // Temporal's TLS layer must have verified a chain (requireClientAuth plus
-// clientCaFiles), which leaves VerifiedChains set. Then the cert must verify
+// clientCaFiles), which leaves VerifiedChains set. With svidtls the TLS layer
+// verifies the cert on every connection instead (WithTLSVerifiedCerts). Then the cert must verify
 // again against the roots of the trust domain in its OWN URI SAN, from the
 // Workload API. A merged CA file cannot bind a SAN to its domain: without this
 // step any root in it could mint an ID in any trust domain. x509svid.Verify
 // also checks the leaf is not a CA, has exactly one URI SAN, a canonical ID and
 // is within its validity period. The digitalSignature usage is checked here.
 func (m *ClaimMapper) certID(ci *credentials.TLSInfo) (spiffeid.ID, error) {
-	if ci == nil || len(ci.State.VerifiedChains) == 0 || len(ci.State.VerifiedChains[0]) == 0 {
+	if ci == nil || len(ci.State.PeerCertificates) == 0 {
+		return spiffeid.ID{}, errNoClientCert
+	}
+	if !m.tlsVerifiesCerts && (len(ci.State.VerifiedChains) == 0 || len(ci.State.VerifiedChains[0]) == 0) {
 		return spiffeid.ID{}, errNoClientCert
 	}
 	id, _, err := x509svid.Verify(ci.State.PeerCertificates, m.x509Bundles)

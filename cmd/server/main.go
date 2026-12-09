@@ -18,6 +18,7 @@ import (
 	stdlog "log"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -89,6 +90,12 @@ func run() error {
 	}
 
 	services := servicesToStart()
+	if appCfg.FrontendTLS.FromWorkloadAPI && slices.Contains(services, "internal-frontend") {
+		// svidtls replaces the frontend server config only. internal-frontend
+		// reads global.tls.internode, so it would start without this cert.
+		return errors.New("frontendTLS.fromWorkloadAPI covers the frontend only: " +
+			"run internal-frontend in its own process without it and set global.tls.internode")
+	}
 
 	// The claim mapper and the authorizer run only in the services that take
 	// client calls. A history, matching or worker pod needs no SPIFFE agent,
@@ -141,6 +148,9 @@ func run() error {
 			}
 			defer func() { _ = closeBundles() }()
 			mapperOpts = append(mapperOpts, authn.WithX509Bundles(b))
+			if appCfg.FrontendTLS.FromWorkloadAPI {
+				mapperOpts = append(mapperOpts, authn.WithTLSVerifiedCerts())
+			}
 		}
 		claimMapper, err := authn.NewClaimMapper(appCfg, verifier, logger, mapperOpts...)
 		if err != nil {
@@ -162,7 +172,7 @@ func run() error {
 	}
 
 	// Optional frontend TLS with the pod's SVID from the Workload API.
-	if appCfg.FrontendTLS.FromWorkloadAPI && takesClientCalls(services) {
+	if appCfg.FrontendTLS.FromWorkloadAPI && slices.Contains(services, "frontend") {
 		stock, err := encryption.NewTLSConfigProviderFromConfig(tcfg.Global.TLS, metricsHandler, logger, nil)
 		if err != nil {
 			return err

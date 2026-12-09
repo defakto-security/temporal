@@ -197,7 +197,8 @@ type FrontendTLSConfig struct {
 	// workloadAPI.address, so no sidecar or cert files are needed. It replaces
 	// certFile and keyFile in Temporal's tls.frontend.server; set the rest
 	// there (requireClientAuth). Client certs are checked against the Workload
-	// API roots, so clientCaFiles is not used. Default off.
+	// API roots, so clientCaFiles is not used. It covers the frontend only: a
+	// process that runs internal-frontend refuses to start. Default off.
 	FromWorkloadAPI bool `yaml:"fromWorkloadAPI"`
 }
 

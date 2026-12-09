@@ -165,7 +165,7 @@ each renewed SVID is used on the next handshake. Client certs are checked
 against the Workload API roots, so `clientCaFiles` is not used. Leave
 `certFile` and `keyFile` unset and keep `requireClientAuth` in Temporal's
 config. Only the frontend server config changes; internode and client TLS
-stay as Temporal reads them. The frontend waits up to 30s for the first SVID,
+stay as Temporal reads them, so a process that runs `internal-frontend` refuses to start with this setting: run it in its own process and set `global.tls.internode`. Client certs are verified on every connection, resumed ones included, and `clientCertAuth` accepts them with no Temporal chain check. The frontend waits up to 30s for the first SVID,
 then exits.
 
 ```yaml

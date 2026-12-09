@@ -7,7 +7,6 @@ package svidtls
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"time"
@@ -70,7 +69,8 @@ func newProvider(stock encryption.TLSConfigProvider, src x509Source, requireClie
 //
 // The server presents the pod's own SVID, fetched on each handshake. A client
 // cert is checked against the X.509 roots of the trust domain in its own URI
-// SAN, as the claim mapper does later. With requireClient a missing cert fails
+// SAN. The checked chain is not left in VerifiedChains, so the claim mapper
+// must be built with authn.WithTLSVerifiedCerts. With requireClient a missing cert fails
 // the handshake. Without it, a caller with no cert may connect, so JWT-SVID
 // clients can use this port while the worker and scheduler use mTLS.
 func (p *Provider) GetFrontendServerConfig() (*tls.Config, error) {
@@ -80,14 +80,16 @@ func (p *Provider) GetFrontendServerConfig() (*tls.Config, error) {
 	if p.requireClient {
 		cfg.ClientAuth = tls.RequireAnyClientCert
 	}
-	cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-		if len(rawCerts) == 0 {
+	// VerifyConnection runs on resumed sessions too, so a cert is checked
+	// against the current roots every time, not only at the first handshake.
+	cfg.VerifyConnection = func(cs tls.ConnectionState) error {
+		if len(cs.PeerCertificates) == 0 {
 			if p.requireClient {
 				return errors.New("client certificate required")
 			}
 			return nil
 		}
-		_, _, err := x509svid.ParseAndVerify(rawCerts, p.source)
+		_, _, err := x509svid.Verify(cs.PeerCertificates, p.source)
 		return err
 	}
 	return cfg, nil

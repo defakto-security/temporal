@@ -19,6 +19,12 @@ import (
 	"github.com/spiffe/go-spiffe/v2/spiffeid"
 	"github.com/spiffe/go-spiffe/v2/svid/x509svid"
 	"github.com/stretchr/testify/require"
+	"go.temporal.io/server/common/authorization"
+	"go.temporal.io/server/common/log"
+	"google.golang.org/grpc/credentials"
+
+	"github.com/defakto-security/temporal/authn"
+	"github.com/defakto-security/temporal/config"
 )
 
 const td = "example.org"
@@ -164,4 +170,35 @@ func TestFrontendServerConfig(t *testing.T) {
 		require.Error(t, sErr)
 		require.Error(t, cErr)
 	})
+}
+
+// A worker cert accepted by the provider reaches the claim mapper as a service
+// identity, though the handshake leaves VerifiedChains empty.
+func TestHandshakeToClaims(t *testing.T) {
+	t.Parallel()
+	p, root := providerFor(t, false)
+	cfg, err := p.GetFrontendServerConfig()
+	require.NoError(t, err)
+	id := "spiffe://" + td + "/ns/temporal/sa/worker"
+	cl := root.issue(t, id, x509.ExtKeyUsageClientAuth)
+
+	c1, c2 := net.Pipe()
+	srv := tls.Server(c1, cfg)
+	cli := tls.Client(c2, &tls.Config{
+		Certificates: []tls.Certificate{*clientCertFrom(cl)}, InsecureSkipVerify: true, MinVersion: tls.VersionTLS12, //nolint:gosec // SAN is a URI
+	})
+	errc := make(chan error, 1)
+	go func() { errc <- cli.Handshake() }()
+	require.NoError(t, srv.Handshake())
+	require.NoError(t, <-errc)
+	state := srv.ConnectionState()
+	require.Empty(t, state.VerifiedChains)
+
+	m, err := authn.NewClaimMapper(&config.Config{ClientCertAuth: true}, authn.DenyAllVerifier(), log.NewNoopLogger(),
+		authn.WithX509Bundles(p.source), authn.WithTLSVerifiedCerts())
+	require.NoError(t, err)
+	got, err := m.GetClaims(&authorization.AuthInfo{TLSConnection: &credentials.TLSInfo{State: state}})
+	require.NoError(t, err)
+	require.Equal(t, authn.RoleClassService, got.Extensions)
+	require.Equal(t, id, got.Subject)
 }
