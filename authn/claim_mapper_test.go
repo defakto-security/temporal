@@ -439,3 +439,30 @@ func TestNewClaimMapper_ClientCertNeedsBundles(t *testing.T) {
 	_, err := NewClaimMapper(&spiffeconfig.Config{ClientCertAuth: true}, NewVerifier(newSigner(t).bundles, aud), log.NewNoopLogger())
 	require.ErrorContains(t, err, "X.509 bundles")
 }
+
+// With WithTLSVerifiedCerts an empty VerifiedChains no longer hides the cert,
+// but the mapper still verifies it against the roots of its own trust domain.
+func TestClaimMapper_TLSVerifiedCerts(t *testing.T) {
+	t.Parallel()
+	s := newSigner(t)
+	pk := newPKI(t, homeTD, foreignTD)
+	ok := leafOpt{uris: []string{"spiffe://" + homeTD + "/ns/x/sa/worker"}}
+	for name, tc := range map[string]struct {
+		tls  *credentials.TLSInfo
+		want RoleClass
+	}{
+		"valid cert, no chain":    {pk.leaf(t, homeTD, false, ok), RoleClassService},
+		"foreign root is refused": {pk.leaf(t, foreignTD, false, leafOpt{uris: ok.uris}), RoleClassUnknown},
+		"no cert":                 {&credentials.TLSInfo{}, RoleClassUnknown},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			m, err := NewClaimMapper(&spiffeconfig.Config{ClientCertAuth: true}, NewVerifier(s.bundles, aud),
+				log.NewNoopLogger(), WithX509Bundles(pk.bundles), WithTLSVerifiedCerts())
+			require.NoError(t, err)
+			got, err := m.GetClaims(&authorization.AuthInfo{TLSConnection: tc.tls})
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got.Extensions)
+		})
+	}
+}

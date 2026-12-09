@@ -25,6 +25,11 @@ data:
       # cluster, so a token for staging is useless on prod. A JWT-SVID is a
       # bearer token: serve the frontend over TLS.
       audience: temporal/prod-example
+    # Serve the frontend over TLS with this pod's X.509-SVID from the Workload
+    # API, with no sidecar or cert files. requireClientAuth still comes from
+    # Temporal's global.tls.frontend.server. Default false.
+    # frontendTLS:
+    #   fromWorkloadAPI: true
     # Temporal's own services (worker, scheduler) dial the frontend over mTLS
     # and send no header. true: with no header, identify the caller by its
     # client cert, an X.509-SVID with one canonical SPIFFE ID as URI SAN. A
