@@ -109,3 +109,29 @@ func TestLoadTemporalConfig_AbsoluteDirWithExplicitRootJoins(t *testing.T) {
 	_, err := loadTemporalConfig(env(map[string]string{"TEMPORAL_ROOT": root, "TEMPORAL_CONFIG_DIR": "/etc/x"}))
 	require.NoError(t, err)
 }
+
+func TestLoadTemporalConfig_OwnFileWinsOverStockVars(t *testing.T) {
+	t.Parallel()
+	f := filepath.Join(t.TempDir(), "base.yaml")
+	write(t, f, minimalConfig)
+	// The stock chart's file path and a dir var would conflict on their own.
+	cfg, err := loadTemporalConfig(env(map[string]string{
+		EnvServerConfigFile:                f,
+		"TEMPORAL_SERVER_CONFIG_FILE_PATH": "/etc/temporal/config/config_template.yaml",
+		"TEMPORAL_CONFIG_DIR":              "/does/not/exist",
+	}))
+	require.NoError(t, err)
+	require.Equal(t, "info", cfg.Log.Level)
+}
+
+func TestLoadTemporalConfig_OwnFileEmpty(t *testing.T) {
+	t.Parallel()
+	_, err := loadTemporalConfig(env(map[string]string{EnvServerConfigFile: ""}))
+	require.ErrorContains(t, err, EnvServerConfigFile)
+}
+
+func TestLoadTemporalConfig_OwnFileMissing(t *testing.T) {
+	t.Parallel()
+	_, err := loadTemporalConfig(env(map[string]string{EnvServerConfigFile: filepath.Join(t.TempDir(), "nope.yaml")}))
+	require.Error(t, err)
+}

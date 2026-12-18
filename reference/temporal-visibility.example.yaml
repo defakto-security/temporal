@@ -10,7 +10,10 @@
 # the server uses a built-in template filled from env vars. Merge this block
 # into one of those files; a file with any other name in that directory is
 # ignored. Alternatively set TEMPORAL_SERVER_CONFIG_FILE_PATH to one complete
-# file; it cannot be combined with the directory variables. The stock Helm chart cannot render
+# file; it cannot be combined with the directory variables. Helm chart 1.x
+# always sets TEMPORAL_SERVER_CONFIG_FILE_PATH to its own config, so with that
+# chart set DEFAKTO_SPIFFE_TEMPORAL_SERVER_CONFIG to the mounted file instead.
+# It wins over all of the variables above. The stock Helm chart cannot render
 # these keys, so the ConfigMap that mounts the config directory carries them.
 #
 # One-time setup, run as a Job BEFORE the first server start. The image ships

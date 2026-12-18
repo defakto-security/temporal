@@ -17,11 +17,20 @@ const (
 	defaultEnv  = "development"
 )
 
+// EnvServerConfigFile names one complete Temporal server config file that
+// wins over every stock config variable. The stock Helm chart (1.x) always
+// sets TEMPORAL_SERVER_CONFIG_FILE_PATH to the config it renders, so a
+// deployment that mounts its own config cannot unset it. Setting this
+// variable instead avoids listing the stock variable twice in the pod env.
+const EnvServerConfigFile = "DEFAKTO_SPIFFE_TEMPORAL_SERVER_CONFIG"
+
 // loadTemporalConfig loads Temporal's own server config the way the stock
 // `temporal-server start` does, so the stock Helm chart and image env vars
 // keep working unchanged. As in the stock CLI, a variable counts as set when
 // it is present, even if empty.
 //
+//  0. DEFAKTO_SPIFFE_TEMPORAL_SERVER_CONFIG (our addition): load that one
+//     file and ignore the stock variables below. It must not be empty.
 //  1. TEMPORAL_SERVER_CONFIG_FILE_PATH: load that one file. Combining it
 //     with TEMPORAL_ROOT, TEMPORAL_CONFIG_DIR, TEMPORAL_ENVIRONMENT or
 //     TEMPORAL_AVAILABILITY_ZONE is an error, as upstream.
@@ -36,6 +45,13 @@ const (
 //
 // lookup is os.LookupEnv in production; tests pass a map lookup.
 func loadTemporalConfig(lookup func(string) (string, bool)) (*config.Config, error) {
+	if own, ok := lookup(EnvServerConfigFile); ok {
+		if own == "" {
+			return nil, errors.New(EnvServerConfigFile + " is set but empty")
+		}
+		return config.Load(config.WithConfigFile(own))
+	}
+
 	file, fileSet := lookup(config.EnvKeyConfigFile)
 	root, rootSet := lookup(config.EnvKeyRoot)
 	dir, dirSet := lookup(config.EnvKeyConfigDir)

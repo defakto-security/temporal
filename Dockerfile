@@ -26,7 +26,9 @@ ENV DEFAKTO_SPIFFE_TEMPORAL_CONFIG=/etc/defakto-spiffe-temporal/config.yaml
 # example TEMPORAL_CONFIG_DIR=config -> /etc/temporal/config) resolve as they
 # do there. The stock env vars (TEMPORAL_SERVER_CONFIG_FILE_PATH,
 # TEMPORAL_CONFIG_DIR, TEMPORAL_ENVIRONMENT, TEMPORAL_AVAILABILITY_ZONE)
-# behave as in the stock image. Use absolute paths in the module config.
+# behave as in the stock image. DEFAKTO_SPIFFE_TEMPORAL_SERVER_CONFIG, when
+# set, names one config file and wins over all of them. Use absolute paths in
+# the module config.
 WORKDIR /etc/temporal
 
 # Run as a non-root UID. ubuntu:24.04 ships the 'ubuntu' user at UID 1000; the
